@@ -871,9 +871,11 @@ html,body{scroll-behavior:auto!important}
 .weekly-hour-day input{text-align:center;padding:8px 3px}
 .weekly-hour-bar{height:52px;background:#e4eaf4;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden;margin-bottom:6px}
 .weekly-hour-bar i{display:block;width:100%;background:#4168e9;border-radius:6px 6px 0 0}
-.weekly-plan-row{display:grid;grid-template-columns:minmax(0,1fr) 135px 110px 34px;gap:7px;align-items:center;margin:8px 0}
-.weekly-plan-row button{border:1px solid #e0e7f1;background:#f6f8fc;border-radius:8px;height:34px;color:#64748b;cursor:pointer}
-.weekly-add-plan{display:grid;grid-template-columns:minmax(0,1fr) 135px 110px auto;gap:7px;margin-top:10px}
+.weekly-plan-row{display:grid;grid-template-columns:minmax(0,1fr) 125px 125px 105px 34px;gap:7px;align-items:end;margin:8px 0}
+.weekly-plan-date{display:grid;gap:4px;min-width:0}.weekly-plan-date small{font-size:9px;font-weight:800;color:#71809b}
+.weekly-plan-row button{border:1px solid #e0e7f1;background:#f6f8fc;border-radius:8px;height:36px;color:#64748b;cursor:pointer}
+.weekly-add-plan{display:grid;grid-template-columns:minmax(0,1fr) 125px 125px 105px auto;gap:7px;margin-top:10px;align-items:end}
+.weekly-add-plan .weekly-plan-date{display:grid;gap:4px}.weekly-add-plan .weekly-plan-date small{font-size:9px;font-weight:800;color:#71809b}
 .weekly-add-task{display:grid;grid-template-columns:minmax(0,1fr) 145px 110px auto;gap:7px;padding:13px 16px;background:#f8faff;border-bottom:1px solid #e8edf5}
 .weekly-status{display:inline-flex;border-radius:99px;padding:5px 9px;font-size:9px;font-weight:800;white-space:nowrap;background:#edf3ff;color:#245cf2}
 .weekly-status.done{background:#e7f7ef;color:#08784f}.weekly-status.late{background:#fff0f0;color:#c33d3d}.weekly-status.review{background:#fff7e8;color:#a36a00}
@@ -906,7 +908,7 @@ html,body{scroll-behavior:auto!important}
 .weekly-muted{font-size:10px;color:#71809b}
 .weekly-empty{padding:22px;text-align:center;color:#71809b;font-size:11px}
 @media(max-width:900px){.weekly-columns{grid-template-columns:1fr}.weekly-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.weekly-task-controls{grid-template-columns:1fr 1fr}.weekly-task-grid{grid-template-columns:1fr}.weekly-add-task,.weekly-add-plan{grid-template-columns:1fr 1fr}.weekly-plan-row{grid-template-columns:1fr 1fr 34px}.weekly-plan-row input:first-child{grid-column:1/-1}.weekly-hours-grid{gap:4px}.weekly-hour-day{padding:6px 2px}.weekly-hour-day input{font-size:10px}}
+@media(max-width:600px){.weekly-task-controls{grid-template-columns:1fr 1fr}.weekly-task-grid{grid-template-columns:1fr}.weekly-add-task{grid-template-columns:1fr 1fr}.weekly-add-plan{grid-template-columns:1fr 1fr}.weekly-add-plan>input:first-child{grid-column:1/-1}.weekly-plan-row{grid-template-columns:1fr 1fr 34px}.weekly-plan-row>input:first-child{grid-column:1/-1}.weekly-plan-row>select{grid-column:1/2}.weekly-plan-row>button{grid-column:3}.weekly-hours-grid{gap:4px}.weekly-hour-day{padding:6px 2px}.weekly-hour-day input{font-size:10px}}
 </style>
 <style id="room-history-professional-overrides">
 /* Professional room-history layout — loaded in document head */
