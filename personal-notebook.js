@@ -11,7 +11,7 @@ async function pnbLoad(){const host=document.getElementById('personalNotebook');
 function pnbRender(){
  const host=document.getElementById('personalNotebook');if(!host)return;const tasks=pnbItems.filter(x=>x.TYPE==='task'),notes=pnbItems.filter(x=>x.TYPE==='note'),open=tasks.filter(x=>x.STATUS!=='Hoàn thành').length,overdue=tasks.filter(x=>x.STATUS!=='Hoàn thành'&&x.DUE_DATE&&x.DUE_DATE<pnbToday()).length;
  host.innerHTML=`
- <div class="pnb-hero"><div><h1>✎ Sổ tay công việc</h1><p>Không gian riêng để quản lý việc cần làm, ghi chú và nhắc nhở cá nhân.</p></div><button class="btn light" onclick="pnbLoad()">↻ Làm mới</button></div>
+ <div class="pnb-hero"><div><h1>✎ Sổ tay công việc</h1><p>Không gian riêng để quản lý việc cần làm, ghi chú và nhắc nhở cá nhân.</p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn light" onclick="pnbEnableBrowserNotifications()">🔔 Bật thông báo</button><button class="btn light" onclick="pnbLoad()">↻ Làm mới</button></div></div>
  <div class="pnb-private">🔒 Dữ liệu riêng tư: chỉ tài khoản của bạn được xem và quản lý. Nội dung không được đưa vào báo cáo công việc tuần hoặc danh sách công việc được giao.</div>
  <div class="pnb-stats"><div class="pnb-stat"><small>Tổng việc cần làm</small><strong>${tasks.length}</strong></div><div class="pnb-stat"><small>Chưa hoàn thành</small><strong>${open}</strong></div><div class="pnb-stat"><small>Đang quá hạn</small><strong style="color:${overdue?'#c43b3b':'#12804a'}">${overdue}</strong></div></div>
  <div class="pnb-tabs"><button class="${pnbTab==='tasks'?'active':''}" onclick="pnbSetTab('tasks')">☑ Việc cần làm (${tasks.length})</button><button class="${pnbTab==='notes'?'active':''}" onclick="pnbSetTab('notes')">▤ Ghi chú (${notes.length})</button></div>
