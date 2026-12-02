@@ -2325,7 +2325,7 @@ function hpStartIdleMonitor(){
 async function hpExpireSession(){
   if(!sessionToken&&!currentUser)return;
   const token=sessionToken;
-  hpStopIdleMonitor();hpClearSavedSession();sessionToken='';currentUser=null;
+  hpStopIdleMonitor();pnbStopReminderChecks();hpClearSavedSession();sessionToken='';currentUser=null;
   try{if(token)await gsCall('invalidateSession',{__token:token});}catch(e){}
   document.getElementById('app').classList.add('hidden');document.getElementById('login').classList.remove('hidden');
   setLoginStatus('Phiên đăng nhập đã hết hạn do không hoạt động.',false);toast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
@@ -2347,7 +2347,7 @@ async function hpRestoreSession(){
     document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
     document.getElementById('userName').textContent=currentUser.name+' · '+currentUser.username;
     document.getElementById('avatar').textContent=currentUser.username.slice(0,2).toUpperCase();applyCurrentUserAvatar();
-    renderAll();switchDashboardTab('activity');go('dashboard');hpStartIdleMonitor();
+    renderAll();switchDashboardTab('activity');go('dashboard');hpStartIdleMonitor();pnbStartReminderChecks();
     return true;
   }catch(e){
     if(sessionToken===restoreToken){sessionToken='';currentUser=null;hpClearSavedSession();}
@@ -2574,7 +2574,7 @@ async function doLogin(){
     document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
     document.getElementById('userName').textContent=currentUser.name+' · '+currentUser.username;
     document.getElementById('avatar').textContent=currentUser.username.slice(0,2).toUpperCase();
-    renderAll();switchDashboardTab('activity');go('dashboard');hpStartIdleMonitor();
+    renderAll();switchDashboardTab('activity');go('dashboard');hpStartIdleMonitor();pnbStartReminderChecks();
   }catch(e){const msg=e&&e.message?e.message:String(e);setLoginStatus('Hệ thống: lỗi — '+msg,false);toast('Lỗi đăng nhập: '+msg);}
 }
 async function logout(){try{if(currentUser)await serverAudit('LOGOUT','Hệ thống','Đăng xuất khỏi hệ thống',null,null);if(sessionToken)await gsCall('invalidateSession',{__token:sessionToken});}catch(e){}hpStopIdleMonitor();hpClearSavedSession();sessionToken='';currentUser=null;hpLastActivity=0;document.getElementById('app').classList.add('hidden');document.getElementById('login').classList.remove('hidden');setLoginStatus('Hệ thống: đã kết nối',true)}
@@ -4040,4 +4040,5 @@ openWork = openWorkV2;
 
 </script>
 <script src="weekly-report.js?v=3"></script>
+<script src="personal-notebook.js?v=1"></script>
 </body></html>
