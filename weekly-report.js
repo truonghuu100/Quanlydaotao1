@@ -142,9 +142,18 @@ function weeklyRenderHours(canEdit){
     return '<div class="weekly-hour-day"><label>'+d+'</label><div class="weekly-hour-bar"><i style="height:'+height+'%"></i></div><input type="number" min="0" max="24" step="0.5" value="'+value+'" '+(canEdit?'onchange="weeklyUpdateHours('+i+',this.value)"':'disabled')+'/></div>';
   }).join("")+'</div>';
 }
+function weeklyPlanStart(p){return String(p?.startDate||p?.fromDate||"").slice(0,10);}
+function weeklyPlanEnd(p){return String(p?.endDate||p?.toDate||p?.deadline||"").slice(0,10);}
+function weeklyPlanDateLabel(p){
+  const from=weeklyPlanStart(p),to=weeklyPlanEnd(p);
+  if(from&&to)return weeklyFmtDate(from)+" – "+weeklyFmtDate(to);
+  if(to)return weeklyFmtDate(to);
+  if(from)return "Từ "+weeklyFmtDate(from);
+  return "Chưa xác định thời gian";
+}
 function weeklyRenderPlans(canEdit){
-  const rows=weeklyReportModel.plans.map((p,i)=>'<div class="weekly-plan-row"><input value="'+weeklyEsc(p.title||"")+'" placeholder="Nội dung công việc" '+(canEdit?'oninput="weeklyUpdatePlan('+i+ ',&quot;title&quot;,this.value)"':'disabled')+'/><input type="date" value="'+weeklyEsc(p.deadline||"")+'" '+(canEdit?'onchange="weeklyUpdatePlan('+i+ ',&quot;deadline&quot;,this.value)"':'disabled')+'/><select '+(canEdit?'onchange="weeklyUpdatePlan('+i+ ',&quot;priority&quot;,this.value)"':'disabled')+'><option '+(p.priority==="Cao"?"selected":"")+'>Cao</option><option '+(p.priority==="Trung bình"||!p.priority?"selected":"")+'>Trung bình</option><option '+(p.priority==="Thấp"?"selected":"")+'>Thấp</option></select><button type="button" '+(canEdit?'onclick="weeklyRemovePlan('+i+')"':'disabled')+'>×</button></div>').join("");
-  const add=canEdit?'<div class="weekly-add-plan"><input id="weeklyPlanTitle" class="weekly-inline-input" placeholder="Thêm kế hoạch tuần tới"/><input id="weeklyPlanDate" class="weekly-inline-input" type="date"/><select id="weeklyPlanPriority" class="weekly-inline-input"><option>Trung bình</option><option>Cao</option><option>Thấp</option></select><button class="btn primary" onclick="weeklyAddPlan()">Thêm</button></div>':"";
+  const rows=weeklyReportModel.plans.map((p,i)=>'<div class="weekly-plan-row"><input value="'+weeklyEsc(p.title||"")+'" placeholder="Nội dung công việc" '+(canEdit?'oninput="weeklyUpdatePlan('+i+ ',&quot;title&quot;,this.value)"':'disabled')+'/><div class="weekly-plan-date"><small>TỪ NGÀY</small><input type="date" aria-label="Từ ngày" title="Từ ngày" value="'+weeklyEsc(weeklyPlanStart(p))+'" '+(canEdit?'onchange="weeklyUpdatePlan('+i+ ',&quot;startDate&quot;,this.value)"':'disabled')+'/></div><div class="weekly-plan-date"><small>ĐẾN NGÀY</small><input type="date" aria-label="Đến ngày" title="Đến ngày" value="'+weeklyEsc(weeklyPlanEnd(p))+'" '+(canEdit?'onchange="weeklyUpdatePlan('+i+ ',&quot;endDate&quot;,this.value)"':'disabled')+'/></div><select aria-label="Mức độ ưu tiên" '+(canEdit?'onchange="weeklyUpdatePlan('+i+ ',&quot;priority&quot;,this.value)"':'disabled')+'><option '+(p.priority==="Cao"?"selected":"")+'>Cao</option><option '+(p.priority==="Trung bình"||!p.priority?"selected":"")+'>Trung bình</option><option '+(p.priority==="Thấp"?"selected":"")+'>Thấp</option></select><button type="button" aria-label="Xóa kế hoạch" '+(canEdit?'onclick="weeklyRemovePlan('+i+')"':'disabled')+'>×</button></div>').join("");
+  const add=canEdit?'<div class="weekly-add-plan"><input id="weeklyPlanTitle" class="weekly-inline-input" placeholder="Thêm kế hoạch tuần tới"/><div class="weekly-plan-date"><small>TỪ NGÀY</small><input id="weeklyPlanStartDate" class="weekly-inline-input" type="date" aria-label="Từ ngày"/></div><div class="weekly-plan-date"><small>ĐẾN NGÀY</small><input id="weeklyPlanEndDate" class="weekly-inline-input" type="date" aria-label="Đến ngày"/></div><select id="weeklyPlanPriority" class="weekly-inline-input"><option>Trung bình</option><option>Cao</option><option>Thấp</option></select><button class="btn primary" onclick="weeklyAddPlan()">Thêm</button></div>':"";
   return rows+add;
 }
 function weeklyRenderReview(){
@@ -183,7 +192,7 @@ function weeklyRenderSummary(){
  const rows=filtered.map((x,i)=>{
   const r=x.report||{},u=x.user||{},tasks=x.report?weeklyParseJson(r.TASKS_JSON,[]):[],plans=x.report?weeklyParseJson(r.PLANS_JSON,[]):[];
   const done=tasks.filter(t=>t.status==="Hoàn thành").length,active=tasks.filter(t=>t.status==="Đang thực hiện"||t.status==="Chưa thực hiện").length,late=tasks.filter(t=>t.status==="Trễ hạn").length,status=String(r.TRANG_THAI||"Chưa gửi");
-  const details=x.report?'<details><summary>Xem nội dung</summary><div class="weekly-summary-detail-body"><b>Kết quả công việc</b>'+(tasks.length?tasks.map(t=>'<div class="weekly-summary-item"><b>'+weeklyEsc(t.title||"")+'</b><span>'+weeklyEsc(t.source||"")+' · '+weeklyEsc(t.status||"")+' · '+(Number(t.progress)||0)+'%</span><p>'+weeklyEsc(t.result||"Chưa cập nhật kết quả")+(t.reason?' · '+weeklyEsc(t.reason):"")+'</p></div>').join(""):"<p>Không có đầu việc.</p>")+'<b>Kế hoạch tuần tới</b>'+(plans.length?plans.map(p=>'<div class="weekly-summary-item">'+weeklyEsc(p.title||"")+' · '+weeklyFmtDate(p.deadline)+'</div>').join(""):"<p>Chưa có kế hoạch.</p>")+'<b>Vướng mắc / đề xuất</b><p>'+weeklyEsc(r.VUNG_MAC||"Không có")+'</p></div></details>':'<span class="weekly-muted">Chưa gửi báo cáo</span>';
+  const details=x.report?'<details><summary>Xem nội dung</summary><div class="weekly-summary-detail-body"><b>Kết quả công việc</b>'+(tasks.length?tasks.map(t=>'<div class="weekly-summary-item"><b>'+weeklyEsc(t.title||"")+'</b><span>'+weeklyEsc(t.source||"")+' · '+weeklyEsc(t.status||"")+' · '+(Number(t.progress)||0)+'%</span><p>'+weeklyEsc(t.result||"Chưa cập nhật kết quả")+(t.reason?' · '+weeklyEsc(t.reason):"")+'</p></div>').join(""):"<p>Không có đầu việc.</p>")+'<b>Kế hoạch tuần tới</b>'+(plans.length?plans.map(p=>'<div class="weekly-summary-item">'+weeklyEsc(p.title||"")+' · '+weeklyPlanDateLabel(p)+'</div>').join(""):"<p>Chưa có kế hoạch.</p>")+'<b>Vướng mắc / đề xuất</b><p>'+weeklyEsc(r.VUNG_MAC||"Không có")+'</p></div></details>':'<span class="weekly-muted">Chưa gửi báo cáo</span>';
   return '<tr><td>'+(i+1)+'</td><td><b>'+weeklyEsc(u.HO_TEN||u.USERNAME||"")+'</b><div class="weekly-muted">'+weeklyEsc(u.USERNAME||"")+'</div></td><td>'+weeklyEsc(u.DON_VI_ID||"")+'</td><td><span class="weekly-status '+weeklyStatusClass(status)+'">'+weeklyEsc(status)+'</span></td><td>'+tasks.length+'</td><td>'+done+'</td><td>'+active+'</td><td>'+late+'</td><td>'+details+'</td></tr>';
  }).join("");
  host.innerHTML='<div class="weekly-summary-kpis"><div><small>Nhân sự</small><b>'+people.length+'</b></div><div><small>Đã gửi</small><b>'+submitted+'</b></div><div><small>Chưa gửi</small><b>'+missing+'</b></div><div><small>Tổng đầu việc</small><b>'+allTasks.length+'</b></div><div><small>Hoàn thành / Trễ hạn</small><b>'+allTasks.filter(t=>t.status==="Hoàn thành").length+' / '+allTasks.filter(t=>t.status==="Trễ hạn").length+'</b></div></div><div class="weekly-summary-tools"><input id="weeklySummarySearch" value="'+weeklyEsc(search)+'" placeholder="Tìm họ tên, mã nhân viên, đơn vị…" onchange="weeklyRenderSummary()"><select id="weeklySummaryStatus" onchange="weeklyRenderSummary()"><option value="">Tất cả trạng thái</option>'+["Đã gửi","Đã tiếp nhận","Đã xác nhận","Yêu cầu bổ sung","Chưa gửi"].map(s=>'<option '+(filter===s?"selected":"")+'>'+s+'</option>').join("")+'</select><button class="btn light" onclick="weeklyExportSummaryCsv()">Xuất Excel</button></div><div class="weekly-summary-table-wrap"><table class="weekly-summary-table"><thead><tr><th>STT</th><th>Nhân sự</th><th>Đơn vị</th><th>Trạng thái</th><th>Tổng việc</th><th>Hoàn thành</th><th>Đang làm</th><th>Trễ hạn</th><th>Nội dung tổng hợp</th></tr></thead><tbody>'+rows+'</tbody></table>'+(filtered.length?"":'<div class="weekly-empty">Không có dữ liệu.</div>')+'</div>';
@@ -265,10 +274,13 @@ function weeklyUpdatePlan(index,field,value){
 }
 function weeklyAddPlan(){
   const title=document.getElementById("weeklyPlanTitle")?.value.trim()||"";
-  const deadline=document.getElementById("weeklyPlanDate")?.value||"";
+  const startDate=document.getElementById("weeklyPlanStartDate")?.value||"";
+  const endDate=document.getElementById("weeklyPlanEndDate")?.value||"";
   const priority=document.getElementById("weeklyPlanPriority")?.value||"Trung bình";
   if(!title){toast("Vui lòng nhập nội dung kế hoạch.");return;}
-  weeklyReportModel.plans.push({title,deadline,priority});weeklyRenderPage();
+  if((startDate&&!endDate)||(!startDate&&endDate)){toast("Vui lòng nhập đủ Từ ngày và Đến ngày cho kế hoạch.");return;}
+  if(startDate&&endDate&&startDate>endDate){toast("Ngày bắt đầu không được sau ngày kết thúc.");return;}
+  weeklyReportModel.plans.push({title,startDate,endDate,deadline:endDate,priority});weeklyRenderPage();
 }
 function weeklyRemovePlan(index){
   weeklyReportModel.plans.splice(index,1);weeklyRenderPage();
@@ -283,6 +295,11 @@ async function weeklySave(submit){
   for(const t of tasks){
     if(t.status==="Hoàn thành"&&!String(t.result||"").trim()){toast("Vui lòng nhập kết quả cho công việc hoàn thành: "+t.title);return;}
     if(t.status==="Trễ hạn"&&!String(t.reason||"").trim()){toast("Vui lòng nêu nguyên nhân trễ hạn: "+t.title);return;}
+  }
+  for(let i=0;i<(weeklyReportModel.plans||[]).length;i++){
+    const p=weeklyReportModel.plans[i],from=weeklyPlanStart(p),to=weeklyPlanEnd(p);
+    if((from&&!to)||(!from&&to)){toast("Vui lòng nhập đủ Từ ngày và Đến ngày cho kế hoạch: "+(p.title||("dòng "+(i+1))));return;}
+    if(from&&to&&from>to){toast("Ngày bắt đầu không được sau ngày kết thúc: "+(p.title||("dòng "+(i+1))));return;}
   }
   try{
     const r=await gsCall(submit?"submitWeeklyReport":"saveWeeklyReportDraft",weeklyPayload());
