@@ -2366,7 +2366,8 @@ async function gsCall(fn, payload){
   if(sessionToken) body.__token = sessionToken;
   let response;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const timeoutMs = /FileChunk$/.test(fn) ? 90000 : 20000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     response = await fetch(`${HPDQ_API_BASE}/legacy/${encodeURIComponent(fn)}`, {
       method: 'POST',
@@ -3511,16 +3512,28 @@ async function saveTrainingContractDo(providerId,id){
   const managerUnitId=document.getElementById('hd_manager_unit')?.value||'';const managerUnit=contractManagerUnits.find(u=>String(u.id)===String(managerUnitId));const b={hopDongId:id||'',donViDaoTaoId:providerId,donViQuanLyHopDongId:managerUnitId,tenDonViQuanLyHopDong:managerUnit?.name||'',soHopDong:document.getElementById('hd_no').value.trim(),tenHopDong:document.getElementById('hd_name').value.trim(),ngayHopDong:document.getElementById('hd_date').value,ngayHieuLucTu:from,ngayHieuLucDen:to,giaTriHopDong:parseMoneyThousands(document.getElementById('hd_value').value),loaiHopDong:document.getElementById('hd_type').value.trim(),chuyenMon:document.getElementById('hd_specialty')?.value.trim()||'',nguoiPhuTrach:JSON.stringify([...document.querySelectorAll('.hd-owner-check:checked')].filter(o=>o.id!=='hd_owner_all').map(o=>o.value)),trangThai:document.getElementById('hd_status').value,ghiChu:document.getElementById('hd_note').value,monDaoTao:JSON.stringify(editingContractSubjects)};
   if(!b.soHopDong||!b.tenHopDong){toast('Vui lòng nhập số và tên hợp đồng');return;}if(!b.donViQuanLyHopDongId){toast('Vui lòng chọn công ty quản lý hợp đồng');return;}
   modal(id?'Đang cập nhật hợp đồng':'Đang khởi tạo hợp đồng',`<div style="text-align:center;padding:28px 18px"><div style="font-size:30px;margin-bottom:12px">⏳</div><b style="font-size:14px;color:var(--navy)">Vui lòng chờ trong giây lát...</b><p>Hệ thống đang lưu thông tin hợp đồng${pendingContractAttachments.length?' và tải hồ sơ đính kèm':''}. Không đóng trang trong lúc xử lý.</p><div class="progress" style="max-width:360px;margin:18px auto"><i style="width:45%;animation:fade 1s infinite alternate"></i></div></div>`);
+  let contractSaved=false,savedContractId=id||'',saveStage='lưu thông tin hợp đồng';
   try{
     const r=await gsCall('saveTrainingContract',b);
-    if(!r||!r.ok)throw new Error(r?.error||'Không lưu được hợp đồng');
-    const savedContractId=r.data?.HOP_DONG_ID||id;
-    for(const item of pendingContractAttachments){await uploadProviderOrContractAttachment(item.file,item.title,providerId,savedContractId);}
+    if(!r||!r.ok)throw new Error(r?.error?.message||r?.error||'Không lưu được hợp đồng');
+    contractSaved=true;
+    savedContractId=r.data?.HOP_DONG_ID||id||'';
+    for(const item of pendingContractAttachments){saveStage='tải hồ sơ đính kèm lên Google Drive';await uploadProviderOrContractAttachment(item.file,item.title,providerId,savedContractId);}
+    saveStage='làm mới dữ liệu hợp đồng';
     await refreshFromServerV2();
     openProviderContracts(providerId);
     modal('Thành công',`<div style="text-align:center;padding:28px 18px"><div style="font-size:42px;color:#16864a;margin-bottom:10px">✓</div><b style="font-size:16px;color:var(--navy)">${id?'Cập nhật hợp đồng thành công':'Tạo hợp đồng thành công'}!</b><p>Thông tin hợp đồng đã được lưu${pendingContractAttachments.length?' cùng hồ sơ đính kèm':''}.</p><button class="btn primary" onclick="closeModal()">Đóng</button></div>`);
   }catch(e){
-    modal('Chưa hoàn tất',`<div style="text-align:center;padding:24px 18px"><div style="font-size:38px;color:#c63b3b;margin-bottom:10px">!</div><b style="font-size:15px">Không thể lưu hợp đồng</b><p>${xhtml(e.message||e)}</p><button class="btn light" onclick="closeModal()">Đóng</button></div>`);
+    const detail=String(e?.message||e||'Lỗi không xác định');
+    if(contractSaved){
+      // The contract record is already persisted. Never report this as a failed contract save.
+      try{await refreshFromServerV2();openProviderContracts(providerId);}catch(refreshError){console.warn('Contract saved; refresh failed:',refreshError);}
+      const driveError=/invalid_grant|Google Drive.*(kết nối|OAuth)|OAuth.*(hết hạn|không hợp lệ)/i.test(detail);
+      const message=driveError?'Thông tin hợp đồng đã được lưu. Tuy nhiên Google Drive chưa xác thực được tài khoản tải file. Quản trị viên cần kết nối lại Google Drive trước khi tải hồ sơ đính kèm.':'Thông tin hợp đồng đã được lưu. Bước tiếp theo chưa hoàn tất: '+saveStage+'. '+detail;
+      modal('Hợp đồng đã được lưu',`<div style="text-align:center;padding:24px 18px"><div style="font-size:38px;color:#b7791f;margin-bottom:10px">⚠</div><b style="font-size:15px;color:var(--navy)">Đã lưu thông tin hợp đồng</b><p>${xhtml(message)}</p><button class="btn primary" onclick="closeModal()">Đã hiểu</button></div>`);
+    }else{
+      modal('Chưa hoàn tất',`<div style="text-align:center;padding:24px 18px"><div style="font-size:38px;color:#c63b3b;margin-bottom:10px">!</div><b style="font-size:15px">Không thể lưu hợp đồng</b><p>${xhtml(detail)}</p><button class="btn light" onclick="closeModal()">Đóng</button></div>`);
+    }
   }
 }
 async function toggleTrainingContract(id){const c=trainingContracts.find(x=>x.id===id);if(!c)return;try{const r=await gsCall('toggleTrainingContract',{id});if(!r||!r.ok)throw new Error(r?.error||'Không cập nhật được trạng thái hợp đồng');await refreshFromServerV2();openProviderContracts(c.providerId);toast('Đã cập nhật trạng thái hợp đồng ✓');}catch(e){toast('Lỗi: '+(e.message||e));}}
