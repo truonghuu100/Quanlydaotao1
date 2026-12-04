@@ -2378,7 +2378,10 @@ async function gsCall(fn, payload){
   if(sessionToken) body.__token = sessionToken;
   let response;
   const controller = new AbortController();
-  const timeoutMs = /FileChunk$/.test(fn) ? 90000 : 20000;
+  // Give every Google Drive upload stage (session, chunk, finalize) its own 90-second window.
+  // Ordinary save/read requests retain the shorter 20-second timeout.
+  const isDriveUploadRequest = /(UploadSession|FileChunk|Upload)$/.test(fn);
+  const timeoutMs = isDriveUploadRequest ? 90000 : 20000;
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     response = await fetch(`${HPDQ_API_BASE}/legacy/${encodeURIComponent(fn)}`, {
@@ -2390,7 +2393,7 @@ async function gsCall(fn, payload){
     });
   } catch (error) {
     if (error && error.name === 'AbortError') {
-      throw new Error('API không phản hồi sau 20 giây. Kiểm tra dịch vụ backend trainhpdq.onrender.com đang Live và mục Events/Logs.');
+      throw new Error('API '+fn+' không phản hồi sau '+Math.round(timeoutMs/1000)+' giây. '+(isDriveUploadRequest?'Đây là bước tải hồ sơ Google Drive; có thể thử tải lại file này. ':'')+'Kiểm tra dịch vụ backend trainhpdq.onrender.com đang Live và mục Events/Logs.');
     }
     throw new Error('Không kết nối được API HPDQ Training. Kiểm tra URL API, CORS và trạng thái dịch vụ backend.');
   } finally {
